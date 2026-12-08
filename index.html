@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimasi Paket Wisata — 0/1 Knapsack</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: #ffffff;
+    color: #111827;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 20px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; color: #374151; }
+
+  /* Form Input */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+  label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+  select, input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 13px;
+  }
+  select:focus, input:focus { outline: none; border-color: #111827; }
+  .btn-wrap { display: flex; align-items: flex-end; }
+  button {
+    width: 100%;
+    padding: 9px 14px;
+    background: #111827;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #374151; }
+
+  /* Ringkasan 1 Baris */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 640px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+  .sum-item { padding: 12px 14px; border-right: 1px solid #e5e7eb; }
+  .sum-item:last-child { border-right: none; }
+  .sum-label { font-size: 11px; color: #6b7280; }
+  .sum-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+  /* Grafik */
+  .section { margin-bottom: 28px; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: #4b5563; margin-bottom: 8px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  svg { width: 100%; height: auto; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa; }
+
+  /* Tabel & Daftar */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  th { font-size: 12px; color: #6b7280; font-weight: 600; }
+  .error {
+    padding: 12px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Optimasi Paket Wisata (0/1 Knapsack)</h1>
+
+  <form method="GET" action="/" class="form-grid">
+    <div>
+      <label>Kota Tujuan</label>
+      <select name="kota">
+        <option value="Bandung" {{if eq .Kota "Bandung"}}selected{{end}}>Bandung</option>
+        <option value="Yogyakarta" {{if eq .Kota "Yogyakarta"}}selected{{end}}>Yogyakarta</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Rombongan (Orang)</label>
+      <input type="number" name="rombongan" value="{{.Rombongan}}" min="1" max="100">
+    </div>
+
+    <div>
+      <label>Maksimal Budget (Rp)</label>
+      <input type="number" name="budget" value="{{.BudgetRp}}" step="100000" min="10000">
+    </div>
+
+    <div>
+      <label>Input Size (n: 1–22)</label>
+      <input type="number" name="n" value="{{.N}}" min="1" max="22">
+    </div>
+
+    <div>
+      <label>Metode Algoritma</label>
+      <select name="metode">
+        <option value="3" {{if eq .Metode 3}}selected{{end}}>Keduanya</option>
+        <option value="1" {{if eq .Metode 1}}selected{{end}}>Iteratif (DP)</option>
+        <option value="2" {{if eq .Metode 2}}selected{{end}}>Rekursif</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Skenario Uji</label>
+      <select name="skenario">
+        <option value="1" {{if eq .Skenario 1}}selected{{end}}>Normal</option>
+        <option value="2" {{if eq .Skenario 2}}selected{{end}}>Best Case</option>
+        <option value="3" {{if eq .Skenario 3}}selected{{end}}>Worst Case</option>
+      </select>
+    </div>
+
+    <div class="btn-wrap" style="grid-column: 1 / -1;">
+      <button type="submit">Hitung &amp; Bandingkan</button>
+    </div>
+  </form>
+
+  {{if .PesanError}}
+    <div class="error">{{.PesanError}}</div>
+  {{else}}
+    <div class="summary">
+      <div class="sum-item">
+        <div class="sum-label">Iteratif O(n·W)</div>
+        <div class="sum-val" style="color:#059669">{{.WaktuItTunggal}}</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-label">Rekursif O(2^n)</div>
+        <div class="sum-val" style="color:#2563eb">{{.WaktuRcTunggal}}</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-label">Total Rating ({{.JumlahTerpilih}} tempat)</div>
+        <div class="sum-val">{{.TotalRatingFmt}}</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-label">Total Biaya</div>
+        <div class="sum-val">{{.TotalBiayaFmt}}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Grafik Running Time (n = 2 s.d. 22)</h2>
+      <div class="legend">
+        {{if .TampilIt}}<span><i class="dot" style="background:#059669"></i>Iteratif O(n·W)</span>{{end}}
+        {{if .TampilRc}}<span><i class="dot" style="background:#2563eb"></i>Rekursif O(2^n)</span>{{end}}
+      </div>
+
+      <svg viewBox="0 0 600 230">
+        <line x1="60" y1="20" x2="575" y2="20" stroke="#e5e7eb" stroke-dasharray="4"/>
+        <line x1="60" y1="107" x2="575" y2="107" stroke="#e5e7eb" stroke-dasharray="4"/>
+        <line x1="60" y1="195" x2="575" y2="195" stroke="#d1d5db"/>
+
+        <text x="52" y="24" fill="#6b7280" font-size="10" text-anchor="end">{{.MaxYLabel}}</text>
+        <text x="52" y="111" fill="#6b7280" font-size="10" text-anchor="end">{{.MidYLabel}}</text>
+        <text x="52" y="198" fill="#6b7280" font-size="10" text-anchor="end">0 ms</text>
+
+        {{if .TampilIt}}
+          <polyline fill="none" stroke="#059669" stroke-width="2" points="{{.PointsIt}}"/>
+        {{end}}
+        {{if .TampilRc}}
+          <polyline fill="none" stroke="#2563eb" stroke-width="2" points="{{.PointsRc}}"/>
+        {{end}}
+
+        {{range .ChartPoints}}
+          <text x="{{.X}}" y="214" fill="#6b7280" font-size="10" text-anchor="middle">{{.N}}</text>
+          {{if $.TampilIt}}
+            <circle cx="{{.X}}" cy="{{.YIt}}" r="3.5" fill="#059669"/>
+          {{end}}
+          {{if $.TampilRc}}
+            <circle cx="{{.X}}" cy="{{.YRc}}" r="3.5" fill="#2563eb"/>
+          {{end}}
+        {{end}}
+      </svg>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h2>Tabel Benchmark (ms)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>n</th>
+              <th>Iteratif (ms)</th>
+              <th>Rekursif (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .HasilBenchmark}}
+            <tr>
+              <td>{{.N}}</td>
+              <td>{{if .TampilIt}}{{.WaktuIt}}{{else}}-{{end}}</td>
+              <td>{{if .TampilRc}}{{.WaktuRc}}{{else}}-{{end}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h2>Destinasi Terpilih (n = {{.N}})</h2>
+        {{if .PaketTerpilih}}
+          <table>
+            <thead>
+              <tr>
+                <th>Destinasi</th>
+                <th>Rating</th>
+                <th>Biaya</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .PaketTerpilih}}
+              <tr>
+                <td>{{.Nama}}</td>
+                <td>{{.Rating}}</td>
+                <td>{{if gt .BiayaRombongan 0}}Rp {{.BiayaRombongan}}.000{{else}}Gratis{{end}}</td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        {{else}}
+          <p style="font-size:13px;color:#6b7280">Tidak ada destinasi yang muat budget.</p>
+        {{end}}
+      </div>
+    </div>
+  {{end}}
+</div>
+</body>
+</html>
